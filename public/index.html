@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Club Dues</title>
+<style>
+  :root {
+    --ink: #16211c; --muted: #5d6963; --line: #e2e6e2; --bg: #f5f6f3; --card: #fff;
+    --green: #17624a; --green-dark: #0f4a37; --side: #11231c;
+    --red: #9a2a1b; --amber: #725000;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  aside { background: var(--side); color: #dfe8e3; padding: 20px 12px; display: flex; flex-direction: column; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 650; font-size: 17px; color: #fff; }
+  .brand svg { width: 26px; height: 26px; }
+  nav { display: grid; gap: 4px; }
+  nav button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; }
+  nav button svg { width: 18px; height: 18px; }
+  nav button:hover { background: #1b342a; }
+  nav button[aria-current] { background: #24473a; color: #fff; }
+  nav .count { margin-left: auto; font-size: 13px; color: #a9bcb2; }
+  .mode { margin-top: auto; padding: 0 10px; font-size: 13px; color: #a9bcb2; }
+  .mode b { display: block; color: #f2cb6b; font-weight: 600; }
+
+  main { padding: 28px 32px 64px; min-width: 0; max-width: 1180px; width: 100%; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .btns { display: flex; gap: 8px; }
+  .btn { padding: 8px 14px; border: 1px solid #c6cec8; border-radius: 8px; background: #fff; font-weight: 550; white-space: nowrap; }
+  .btn:hover { background: #f0f3ef; }
+  .btn.main { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.main:hover { background: var(--green-dark); }
+  .btn.small { padding: 5px 11px; font-size: 14px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .overview { display: grid; grid-template-columns: 1fr auto auto; gap: 12px 40px; align-items: end; padding: 20px 22px; margin-bottom: 20px; }
+  .label { color: var(--muted); font-size: 14px; }
+  .big { font-size: 30px; font-weight: 650; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .mid { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 8px; background: #e4e9e5; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--green); transition: width .3s; }
+  .overview .bar { grid-column: 1 / -1; }
+
+  .tools { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+  .tabs button:hover { background: #f0f3ef; }
+  .tabs button[aria-pressed=true] { background: #e3ede7; color: var(--green-dark); font-weight: 600; }
+  .search { padding: 7px 12px; border: 1px solid #c6cec8; border-radius: 8px; width: 220px; background: #fff; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 16px; font-size: 13px; font-weight: 550; color: var(--muted); }
+  td { padding: 12px 16px; border-top: 1px solid var(--line); }
+  tbody tr:hover { background: #fafbf9; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .who div { min-width: 0; overflow-wrap: anywhere; }
+  .who strong { display: block; font-weight: 600; line-height: 1.35; }
+  .who span { color: var(--muted); font-size: 14px; }
+  .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #dfeae4; color: var(--green-dark); font-weight: 600; font-size: 13px; }
+  .status { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 550; }
+  .Unpaid { background: #fbe5e1; color: var(--red); }
+  .Partial { background: #fbf0d0; color: var(--amber); }
+  .Paid { background: #dbf0e4; color: #17553a; }
+  .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-size: 17px; }
+
+  dialog { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 14px; color: var(--ink); box-shadow: 0 20px 60px #0004; }
+  dialog::backdrop { background: #0d1a1599; }
+  dialog form { padding: 22px; }
+  dialog h2 { margin: 0 0 4px; font-size: 19px; }
+  dialog p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  dialog label { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 550; }
+  dialog label input:not([type=checkbox]), dialog select { display: block; width: 100%; margin-top: 5px; padding: 9px 11px; border: 1px solid #b4bdb6; border-radius: 8px; background: #fff; font-weight: 400; font-size: 15px; }
+  dialog label.check { display: flex; gap: 9px; align-items: start; font-weight: 400; }
+  dialog label.check input { margin-top: 4px; }
+  dialog .btns { justify-content: end; margin-top: 20px; }
+  .error { color: var(--red) !important; margin: 0 !important; }
+  .error:empty { display: none; }
+
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 10px; background: var(--side); color: #fff; opacity: 0; pointer-events: none; transition: .2s; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 760px) {
+    .app { display: block; }
+    aside { flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+    nav { display: flex; margin-left: auto; }
+    nav .count { display: none; }
+    .mode { width: 100%; margin: 0; padding: 0 8px; }
+    .mode b { display: inline; }
+    main { padding: 20px 14px 80px; }
+    .overview { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .overview > :first-child { grid-column: 1 / -1; }
+    .search { width: 100%; }
+    .wide { display: none; }
+    th, td { padding-left: 10px; padding-right: 10px; }
+    .avatar { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#2f8a68"/><path d="M7 13.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Club Dues
+    </div>
+    <nav aria-label="Main">
+      <button data-view="charges" aria-current="page">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 2h11v14l-2.7-1.6L9 16l-2.8-1.6L3.500 16zM6.500 6h5M6.500 9.500h5"/></svg>
+        Charges <span class="count" id="n-charges"></span>
+      </button>
+      <button data-view="members">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="6" r="3.200"/><path d="M2.500 16c.6-3.400 3.200-5 6.500-5s5.900 1.600 6.500 5"/></svg>
+        Members <span class="count" id="n-members"></span>
+      </button>
+    </nav>
+    <div class="mode"><b>Test mode</b> No real money moves.</div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <h1 id="title">Charges</h1>
+      <div class="btns">
+        <button class="btn" id="open-member">Add member</button>
+        <button class="btn main" id="open-charge">New charge</button>
+      </div>
+    </div>
+
+    <section id="charges">
+      <div class="panel overview">
+        <div><div class="label">Collected</div><div class="big" id="collected"></div></div>
+        <div><div class="label">Still owed</div><div class="mid" id="owed"></div></div>
+        <div><div class="label">Charges paid</div><div class="mid" id="paid-count"></div></div>
+        <div class="bar"><i id="progress"></i></div>
+      </div>
+      <div class="panel">
+        <div class="tools">
+          <div class="tabs" id="tabs" role="group" aria-label="Filter by status">
+            <button data-filter="all" aria-pressed="true">All</button>
+            <button data-filter="unpaid" aria-pressed="false">Unpaid</button>
+            <button data-filter="partial" aria-pressed="false">Partial</button>
+            <button data-filter="paid" aria-pressed="false">Paid</button>
+          </div>
+          <input class="search" id="search" type="search" placeholder="Search charges" aria-label="Search charges">
+        </div>
+        <table id="charge-table">
+          <thead><tr><th>Member</th><th class="num wide">Amount</th><th class="num">Still owes</th><th>Status</th><th></th></tr></thead>
+          <tbody id="charge-rows"></tbody>
+        </table>
+        <div class="empty" id="charge-empty"></div>
+      </div>
+    </section>
+
+    <section id="members" hidden>
+      <div class="panel">
+        <table id="member-table">
+          <thead><tr><th>Member</th><th class="num wide">Charges</th><th class="num">Still owes</th><th></th></tr></thead>
+          <tbody id="member-rows"></tbody>
+        </table>
+        <div class="empty" id="member-empty"><strong>No members yet</strong>Add your first member to get started.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="member-dialog" aria-labelledby="md-title"><form>
+  <h2 id="md-title">Add member</h2>
+  <p>Each member needs their own email.</p>
+  <label>Name <input name="name" required autocomplete="off"></label>
+  <label>Email <input name="email" type="email" required autocomplete="off"></label>
+  <p class="error" role="alert"></p>
+  <div class="btns"><button type="button" class="btn cancel">Cancel</button><button class="btn main">Add member</button></div>
+</form></dialog>
+
+<dialog id="charge-dialog" aria-labelledby="cd-title"><form>
+  <h2 id="cd-title">New charge</h2>
+  <p>Something a member needs to pay for.</p>
+  <label>Member <select name="memberId" required></select></label>
+  <label>What it's for <input name="description" placeholder="Fall dues" required autocomplete="off"></label>
+  <label>Amount (CAD) <input name="amount" type="number" min="0.01" step="0.01" placeholder="40.00" required></label>
+  <p class="error" role="alert"></p>
+  <div class="btns"><button type="button" class="btn cancel">Cancel</button><button class="btn main">Create charge</button></div>
+</form></dialog>
+
+<dialog id="pay-dialog" aria-labelledby="pd-title"><form>
+  <h2 id="pd-title">Test payment</h2>
+  <p id="pay-info"></p>
+  <label>Amount (CAD) <input name="amount" type="number" min="0.01" step="0.01" required></label>
+  <label class="check"><input type="checkbox" name="twice"> <span>Send it twice, as Stripe sometimes does. It should only count once.</span></label>
+  <p class="error" role="alert"></p>
+  <div class="btns"><button type="button" class="btn cancel">Cancel</button><button class="btn main">Send payment</button></div>
+</form></dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const money = (cents) => (cents / 100).toLocaleString("en-CA", { style: "currency", currency: "CAD" });
+  const toCents = (dollars) => Math.round(Number(dollars) * 100);
+  const state = { members: [], dues: [], filter: "all", search: "", payingId: null };
+
+  // ---- Talking to the server ----
+  async function api(url, body) {
+    const res = await fetch(url, body && {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  }
+
+  async function refresh() {
+    [state.members, state.dues] = await Promise.all([api("/members"), api("/dues")]);
+    render();
+  }
+
+  // ---- Small building blocks ----
+  // Text is always added as text, never as HTML, so a member's name can't run as code.
+  function el(tag, className, ...children) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children);
+    return node;
+  }
+
+  function person(name, detail) {
+    const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    const avatar = el("div", "avatar", initials);
+    avatar.setAttribute("aria-hidden", "true");
+    return el("div", "who", avatar, el("div", "", el("strong", "", name), el("span", "", detail)));
+  }
+
+  function action(text, onClick) {
+    const b = el("button", "btn small", text);
+    b.onclick = onClick;
+    return b;
+  }
+
+  let toastTimer;
+  function toast(text) {
+    $("toast").textContent = text;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4000);
+  }
+
+  // ---- Drawing the page ----
+  function render() {
+    const { members, dues, filter, search } = state;
+    const total = dues.reduce((sum, d) => sum + d.amountCents, 0);
+    const owed = dues.reduce((sum, d) => sum + d.balanceCents, 0);
+
+    $("n-charges").textContent = dues.length;
+    $("n-members").textContent = members.length;
+    $("collected").textContent = money(total - owed);
+    $("owed").textContent = money(owed);
+    $("paid-count").textContent = `${dues.filter((d) => d.status === "paid").length} of ${dues.length}`;
+    $("progress").style.width = total ? `${((total - owed) / total) * 100}%` : "0";
+    $("open-charge").disabled = members.length === 0;
+
+    const shown = dues.filter((d) =>
+      (filter === "all" || d.status === filter) &&
+      `${d.name} ${d.description}`.toLowerCase().includes(search.toLowerCase()));
+
+    $("charge-rows").replaceChildren(...shown.map((d) => el("tr", "",
+      el("td", "", person(d.name, d.description)),
+      el("td", "num wide", money(d.amountCents)),
+      el("td", "num", money(d.balanceCents)),
+      el("td", "", statusBadge(d.status)),
+      el("td", "num", d.status === "paid" ? "" : action("Test payment", () => openPayment(d))),
+    )));
+    $("charge-table").hidden = shown.length === 0;
+    $("charge-empty").hidden = shown.length > 0;
+    $("charge-empty").replaceChildren(...(
+      dues.length ? [el("strong", "", "No matching charges"), "Try another filter or search."]
+      : members.length ? [el("strong", "", "No charges yet"), "Create a charge to start tracking payments."]
+      : [el("strong", "", "Start with a member"), "Add a member, then create their first charge."]));
+
+    $("member-rows").replaceChildren(...members.map((m) => {
+      const theirs = dues.filter((d) => d.memberId === m.id);
+      return el("tr", "",
+        el("td", "", person(m.name, m.email)),
+        el("td", "num wide", String(theirs.length)),
+        el("td", "num", money(theirs.reduce((sum, d) => sum + d.balanceCents, 0))),
+        el("td", "num", action("Charge", () => openCharge(m.id))),
+      );
+    }));
+    $("member-table").hidden = members.length === 0;
+    $("member-empty").hidden = members.length > 0;
+  }
+
+  function statusBadge(status) {
+    const label = status[0].toUpperCase() + status.slice(1);
+    return el("span", `status ${label}`, label);
+  }
+
+  // ---- Pop-up forms ----
+  function openDialog(id) {
+    const form = $(id).querySelector("form");
+    form.reset();
+    form.querySelector(".error").textContent = "";
+    $(id).showModal();
+    return form.elements;
+  }
+
+  function openCharge(memberId) {
+    const fields = openDialog("charge-dialog");
+    fields.memberId.replaceChildren(...state.members.map((m) => new Option(`${m.name} (${m.email})`, m.id)));
+    if (memberId) fields.memberId.value = memberId;
+  }
+
+  function openPayment(due) {
+    state.payingId = due.id;
+    const fields = openDialog("pay-dialog");
+    $("pay-info").textContent = `${due.name} owes ${money(due.balanceCents)} for ${due.description}.`;
+    fields.amount.value = (due.balanceCents / 100).toFixed(2);
+  }
+
+  function onSubmit(id, save) {
+    const dialog = $(id);
+    const form = dialog.querySelector("form");
+    dialog.querySelector(".cancel").onclick = () => dialog.close();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const submit = form.querySelector(".btn.main");
+      submit.disabled = true; // stops an accidental double click
+      try {
+        const message = await save(form.elements);
+        await refresh();
+        dialog.close();
+        toast(message);
+      } catch (err) {
+        form.querySelector(".error").textContent = err.message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
+  }
+
+  onSubmit("member-dialog", async (f) => {
+    const m = await api("/members", { name: f.namedItem("name").value, email: f.email.value });
+    return `${m.name} added`;
+  });
+
+  onSubmit("charge-dialog", async (f) => {
+    await api("/dues", { memberId: Number(f.memberId.value), description: f.description.value, amountCents: toCents(f.amount.value) });
+    return "Charge created";
+  });
+
+  onSubmit("pay-dialog", async (f) => {
+    const url = `/dues/${state.payingId}/test-payment`;
+    const amountCents = toCents(f.amount.value);
+    const first = await api(url, { amountCents });
+    if (!f.twice.checked) return `${money(amountCents)} payment saved`;
+    const second = await api(url, { amountCents, eventId: first.eventId });
+    return second.saved ? "Problem: the duplicate was counted" : `${money(amountCents)} saved once, duplicate ignored`;
+  });
+
+  // ---- Buttons, tabs and search ----
+  $("open-member").onclick = () => openDialog("member-dialog");
+  $("open-charge").onclick = () => openCharge();
+  $("search").oninput = (e) => { state.search = e.target.value; render(); };
+
+  for (const b of document.querySelectorAll("[data-filter]")) b.onclick = () => {
+    state.filter = b.dataset.filter;
+    for (const t of document.querySelectorAll("[data-filter]")) t.setAttribute("aria-pressed", t === b);
+    render();
+  };
+
+  for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => {
+    for (const t of document.querySelectorAll("[data-view]")) {
+      if (t === b) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+      $(t.dataset.view).hidden = t !== b;
+    }
+    $("title").textContent = b.dataset.view === "charges" ? "Charges" : "Members";
+  };
+
+  refresh().catch((err) => toast(`Couldn't load: ${err.message}`));
+</script>
+</body>
+</html>
