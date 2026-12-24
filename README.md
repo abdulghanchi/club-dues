@@ -20,8 +20,7 @@ JavaScript, Node.js, Express, SQLite, HTML and CSS
 
 You need Node.js 22.13 or newer.
 
-```
-bash
+```bash
 npm install
 npm run dev
 ```
@@ -30,8 +29,7 @@ Then open http://localhost:3000.
 
 To run the tests:
 
-```
-bash
+```bash
 npm test
 ```
 
