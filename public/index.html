@@ -126,7 +126,7 @@
         Members <span class="count" id="n-members"></span>
       </button>
     </nav>
-    <div class="mode"><b>Test mode</b> No real money moves.</div>
+    <div class="mode"><b>Test mode</b> Use card 4242 4242 4242 4242</div>
   </aside>
 
   <main>
@@ -194,22 +194,13 @@
   <div class="btns"><button type="button" class="btn cancel">Cancel</button><button class="btn main">Create charge</button></div>
 </form></dialog>
 
-<dialog id="pay-dialog" aria-labelledby="pd-title"><form>
-  <h2 id="pd-title">Test payment</h2>
-  <p id="pay-info"></p>
-  <label>Amount (CAD) <input name="amount" type="number" min="0.01" step="0.01" required></label>
-  <label class="check"><input type="checkbox" name="twice"> <span>Send it twice, as Stripe sometimes does. It should only count once.</span></label>
-  <p class="error" role="alert"></p>
-  <div class="btns"><button type="button" class="btn cancel">Cancel</button><button class="btn main">Send payment</button></div>
-</form></dialog>
-
 <div id="toast" role="status"></div>
 
 <script>
   const $ = (id) => document.getElementById(id);
   const money = (cents) => (cents / 100).toLocaleString("en-CA", { style: "currency", currency: "CAD" });
   const toCents = (dollars) => Math.round(Number(dollars) * 100);
-  const state = { members: [], dues: [], filter: "all", search: "", payingId: null };
+  const state = { members: [], dues: [], filter: "all", search: "" };
 
   // ---- Talking to the server ----
   async function api(url, body) {
@@ -281,7 +272,7 @@
       el("td", "num wide", money(d.amountCents)),
       el("td", "num", money(d.balanceCents)),
       el("td", "", statusBadge(d.status)),
-      el("td", "num", d.status === "paid" ? "" : action("Test payment", () => openPayment(d))),
+      el("td", "num", d.status === "paid" ? "" : action("Pay", () => startCheckout(d))),
     )));
     $("charge-table").hidden = shown.length === 0;
     $("charge-empty").hidden = shown.length > 0;
@@ -323,11 +314,12 @@
     if (memberId) fields.memberId.value = memberId;
   }
 
-  function openPayment(due) {
-    state.payingId = due.id;
-    const fields = openDialog("pay-dialog");
-    $("pay-info").textContent = `${due.name} owes ${money(due.balanceCents)} for ${due.description}.`;
-    fields.amount.value = (due.balanceCents / 100).toFixed(2);
+
+  async function startCheckout(due) {
+    try {
+      const { url } = await api(`/dues/${due.id}/checkout`, {});
+      location.href = url; // go to Stripe's payment page
+    } catch (err) { toast(err.message); }
   }
 
   function onSubmit(id, save) {
@@ -359,15 +351,6 @@
   onSubmit("charge-dialog", async (f) => {
     await api("/dues", { memberId: Number(f.memberId.value), description: f.description.value, amountCents: toCents(f.amount.value) });
     return "Charge created";
-  });
-
-  onSubmit("pay-dialog", async (f) => {
-    const url = `/dues/${state.payingId}/test-payment`;
-    const amountCents = toCents(f.amount.value);
-    const first = await api(url, { amountCents });
-    if (!f.twice.checked) return `${money(amountCents)} payment saved`;
-    const second = await api(url, { amountCents, eventId: first.eventId });
-    return second.saved ? "Problem: the duplicate was counted" : `${money(amountCents)} saved once, duplicate ignored`;
   });
 
   // ---- Buttons, tabs and search ----

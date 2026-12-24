@@ -1,10 +1,36 @@
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import express from "express";
 import { balanceCents, dueStatus, recordPayment } from "./ledger.js";
 
-export function createApp(db) {
+export function createApp(db, { stripe, baseUrl, webhookSecret } = {}) {
   const app = express();
+  // Stripe calls this when something happens, like a finished payment.
+  // It must come before express.json(), because the signature check needs the raw text.
+  app.post("/webhook", express.raw({ type: "application/json" }), (req, res) => {
+    if (!stripe || !webhookSecret) return res.status(503).send("Webhook isn't set up");
+
+    let event;
+    try {
+      event = stripe.webhooks.constructEvent(req.body, req.headers["stripe-signature"], webhookSecret);
+    } catch {
+      return res.status(400).send("Invalid signature");
+    }
+
+    const paymentEvents = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
+    if (paymentEvents.includes(event.type)) {
+      const session = event.data.object;
+      if (session.payment_status === "paid" && session.metadata?.due_id) {
+        const saved = recordPayment(db, {
+          dueId: Number(session.metadata.due_id),
+          amountCents: session.amount_total,
+          eventId: event.id,
+        });
+        console.log(saved ? "Payment saved" : "Duplicate ignored", event.id);
+      }
+    }
+
+    res.json({ received: true });
+  });
   app.use(express.json());
   app.use(express.static(path.join(import.meta.dirname, "..", "public")));
 
@@ -48,18 +74,38 @@ export function createApp(db) {
     res.json(dues.map((d) => ({ ...d, balanceCents: balanceCents(db, d.id), status: dueStatus(db, d.id) })));
   });
 
-  // TEMPORARY: pretends to be Stripe so we can try the ledger.
-  // Delete this route once the real Stripe webhook works.
-  app.post("/dues/:id/test-payment", (req, res) => {
-    const { amountCents, eventId = `test_${randomUUID()}` } = req.body ?? {};
-    if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
-      return res.status(400).json({ error: "a positive whole amountCents is required" });
-    }
-    const due = db.prepare("SELECT id FROM dues WHERE id = ?").get(req.params.id);
+  // Opens a Stripe payment page for whatever is still owed on one due.
+  app.post("/dues/:id/checkout", async (req, res) => {
+    if (!stripe) return res.status(503).json({ error: "Stripe isn't set up" });
+
+    const due = db.prepare("SELECT id, description FROM dues WHERE id = ?").get(req.params.id);
     if (!due) return res.status(404).json({ error: "due not found" });
 
-    const saved = recordPayment(db, { dueId: due.id, amountCents, eventId });
-    res.json({ saved, eventId });
+    const owed = balanceCents(db, due.id);
+    if (owed === 0) return res.status(409).json({ error: "already paid" });
+
+    try {
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: "cad",
+              unit_amount: owed,
+              product_data: { name: due.description },
+            },
+          },
+        ],
+        metadata: { due_id: String(due.id) },
+        success_url: `${baseUrl}/?checkout=done`,
+        cancel_url: `${baseUrl}/`,
+      });
+      res.json({ url: session.url });
+    } catch (err) {
+      console.error("Stripe checkout failed:", err.message);
+      res.status(502).json({ error: "Couldn't open the payment page" });
+    }
   });
 
   return app;
