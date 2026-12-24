@@ -2,7 +2,7 @@
 
 A web app that helps student clubs track who has paid their dues, who has paid part, and who still owes money.
 
-> **Status:** in progress. The payment ledger and dashboard work. Payments are simulated for now, and Stripe Checkout (test mode) is next.
+> **Status:** in progress. Payments work through Stripe Checkout in test mode, confirmed by a signed webhook. Organizer login and a live demo are next.
 
 ## Features
 
@@ -20,7 +20,8 @@ JavaScript, Node.js, Express, SQLite, HTML and CSS
 
 You need Node.js 22.13 or newer.
 
-```bash
+```
+bash
 npm install
 npm run dev
 ```
@@ -29,7 +30,8 @@ Then open http://localhost:3000.
 
 To run the tests:
 
-```bash
+```
+bash
 npm test
 ```
 
@@ -55,7 +57,7 @@ npm test
 
 - [x] Payment ledger with tests
 - [x] Dashboard
-- [ ] Stripe Checkout in test mode
-- [ ] Stripe webhook with signature verification
+- [x] Stripe Checkout in test mode
+- [x] Stripe webhook with signature verification
 - [ ] Organizer login
 - [ ] Live demo
